@@ -53,7 +53,7 @@ export function prepareRockstarHome(main) {
     document.body.classList.add('rockstar-home');
     return null;
   }
-  const firstSection = [...main.children].find((section) => section.querySelector('h1'));
+  const firstSection = main.firstElementChild;
   const title = firstSection?.querySelector('h1');
   if (!title) return null;
 

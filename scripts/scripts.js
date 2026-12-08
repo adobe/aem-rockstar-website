@@ -176,7 +176,6 @@ function addVideo(main) {
  * @param {Element} main The main element
  */
 export function decorateMain(main) {
-  if (main.querySelector(':scope > .section[data-section-status]')) return;
   // hopefully forward compatible button decoration
   decorateButtons(main);
   decorateIcons(main);
@@ -193,10 +192,6 @@ export function decorateMain(main) {
  */
 async function loadEager(doc) {
   document.documentElement.lang = 'en';
-  if (doc.querySelector('main .metadata')) {
-    const { default: preparePageMetadata } = await import('./page-metadata.js');
-    preparePageMetadata(doc);
-  }
   decorateTemplateAndTheme();
   const main = doc.querySelector('main');
   if (main) {
