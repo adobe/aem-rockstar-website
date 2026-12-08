@@ -192,6 +192,10 @@ export function decorateMain(main) {
  */
 async function loadEager(doc) {
   document.documentElement.lang = 'en';
+  if (doc.querySelector('main .metadata')) {
+    const { default: preparePageMetadata } = await import('./page-metadata.js');
+    preparePageMetadata(doc);
+  }
   decorateTemplateAndTheme();
   const main = doc.querySelector('main');
   if (main) {

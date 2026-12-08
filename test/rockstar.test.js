@@ -4,7 +4,8 @@ import {
   prepareRockstarHome, prepareRockstarFanzine, finishRockstarHome, prepareRockstarPage,
 } from '../scripts/rockstar.js';
 import decorateFanzine from '../blocks/rockstar-fanzine/rockstar-fanzine.js';
-import { decorateBlock } from '../scripts/aem.js';
+import preparePageMetadata from '../scripts/page-metadata.js';
+import { decorateBlock, decorateTemplateAndTheme } from '../scripts/aem.js';
 
 function fixture(html) {
   const main = document.createElement('main');
@@ -105,6 +106,37 @@ describe('Rockstar homepage preparation', () => {
     prepareRockstarHome(main);
     expect(main.querySelector('.rockstar-hero')).to.equal(null);
     expect(document.body.classList.contains('rockstar-home')).to.equal(false);
+  });
+
+  it('rebuilds the fanzine after Canvas replaces the published content with raw authored sections', () => {
+    const originalClasses = document.body.className;
+    const theme = document.head.querySelector('meta[name="theme"]');
+    const originalTheme = theme?.content;
+    const main = fixture('<div><h1>AEM Rockstar</h1></div>');
+    document.body.append(main);
+    try {
+      prepareRockstarFanzine(main);
+      expect(main.querySelector('.rockstar-fanzine')).not.to.equal(null);
+      main.innerHTML = `<div><div class="metadata">
+        <div><div>Theme</div><div>home</div></div>
+      </div></div><div></div><div><h1 data-prose-index="24">AEM Rockstar</h1></div>`;
+      document.body.classList.remove('home', 'rockstar-home');
+      const heading = main.querySelector('h1');
+      preparePageMetadata(document);
+      decorateTemplateAndTheme();
+      expect(document.body.classList.contains('home')).to.equal(true);
+      prepareRockstarFanzine(main);
+      prepareRockstarFanzine(main);
+      expect(main.querySelectorAll('.rockstar-fanzine')).to.have.lengthOf(1);
+      expect(main.querySelector('.rockstar-fanzine h1')).to.equal(heading);
+      expect(heading.dataset.proseIndex).to.equal('24');
+      expect(main.querySelector('.metadata')).to.equal(null);
+    } finally {
+      main.remove();
+      document.body.className = originalClasses;
+      if (theme) theme.content = originalTheme;
+      else document.head.querySelector('meta[name="theme"]').remove();
+    }
   });
 
   it('preserves the replay and promotes tour content and photos into an always-visible section', () => {
