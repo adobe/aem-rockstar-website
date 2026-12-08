@@ -138,6 +138,40 @@ describe('Canvas reloadEditable hook', () => {
     expectNoFakeBlocks(doc);
   });
 
+  it('styles ID-less Focus Areas from section metadata during page and scoped Canvas reloads', async () => {
+    const doc = await fixture();
+    const source = `<div>
+      <h2 data-prose-index="42">Focus Areas for <strong>2027</strong> submissions:</h2>
+      <ul data-prose-index="43"><li>Extensions/UI Extensibility</li><li>OpenAPI integrations</li></ul>
+      <div class="section-metadata"><div><div><p>Style</p></div><div><p>hot-topics</p></div></div></div>
+    </div>`;
+    const main = doc.querySelector('main');
+    main.innerHTML = `<div><div class="rockstar-fanzine"><div>
+      <div><h1>AEM Rockstar 11</h1></div><div><h2>Authored story</h2></div>
+    </div></div></div>${source}`;
+    const heading = main.querySelector('[data-prose-index="42"]');
+    const list = main.querySelector('ul');
+    const titleHTML = heading.innerHTML;
+    await frame.contentWindow.pageAPI.reloadEditable(main);
+    expect(main.querySelector('.gig-topics h2')).to.equal(heading);
+    expect(main.querySelector('.gig-topics ul')).to.equal(list);
+    expect(heading.innerHTML).to.equal(titleHTML);
+    expect(main.querySelector('.hot-topics')).to.equal(null);
+    const scoped = doc.createElement('main');
+    scoped.innerHTML = source;
+    const editedHeading = scoped.querySelector('h2');
+    const editedList = scoped.querySelector('ul');
+    await frame.contentWindow.pageAPI.reloadEditable(scoped);
+    expect(scoped.querySelector('.gig-topics h2')).to.equal(editedHeading);
+    expect(scoped.querySelector('.gig-topics ul')).to.equal(editedList);
+    expect(editedHeading.innerHTML).to.equal(titleHTML);
+    expect(editedHeading.dataset.proseIndex).to.equal('42');
+    expect(editedList.dataset.proseIndex).to.equal('43');
+    expect(scoped.querySelector('.rockstar-fanzine, .hot-topics')).to.equal(null);
+    expect(main.querySelector('.gig-topics h2')).to.equal(heading);
+    expectNoFakeBlocks(doc);
+  });
+
   it('preserves authored fanzine content and editor indices through page, block and inline refreshes', async () => {
     const doc = await fixture();
     const source = await fetch('/content/docs/library/blocks/rockstar-fanzine.html').then((response) => response.text());

@@ -1,4 +1,4 @@
-import { buildBlock, createOptimizedPicture } from './aem.js';
+import { buildBlock, createOptimizedPicture, readBlockConfig } from './aem.js';
 
 function styleSection(section, style) {
   let metadata = section.querySelector('.section-metadata');
@@ -49,6 +49,16 @@ export function prepareRockstarPage(main) {
  */
 export function prepareRockstarHome(main, context = main) {
   if (!main) return null;
+  const topics = [...main.children].find((section) => {
+    const metadata = section.querySelector(':scope > .section-metadata');
+    const styles = metadata ? readBlockConfig(metadata).style : '';
+    return section.classList.contains('hot-topics')
+      || styles?.split(',').some((style) => style.trim() === 'hot-topics');
+  }) || main.querySelector('#focus-areas-for-2027-submissions')?.closest('main > div');
+  if (topics && !topics.classList.contains('gig-topics')) {
+    topics.classList.remove('hot-topics');
+    styleSection(topics, 'gig-topics');
+  }
   const existingHero = main.querySelector('.rockstar-hero, .rockstar-fanzine');
   if (existingHero?.dataset.rockstarPrepared) {
     document.body.classList.add('rockstar-home');
@@ -167,16 +177,7 @@ export function prepareRockstarHome(main, context = main) {
     history.append(story);
   }
 
-  const topics = main.querySelector('#focus-areas-for-2027-submissions')?.closest('main > div');
-  if (topics) {
-    styleSection(topics, 'gig-topics');
-    const heading = topics.querySelector('h2');
-    heading.textContent = 'What will make the next big demo?';
-    const context = document.createElement('p');
-    context.textContent = 'Explore the focus areas for 2027 submissions.';
-    heading.after(context);
-    if (history) history.before(topics);
-  }
+  if (topics && history) history.before(topics);
   const news = main.querySelector('.news')?.closest('main > div');
   if (news) {
     styleSection(news, 'news, gig-news');

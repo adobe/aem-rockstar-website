@@ -7,21 +7,21 @@ const originalFetch = window.fetch;
 const originalClasses = document.body.className;
 let header;
 
-async function fixture() {
+async function fixture(links = '') {
   window.fetch = async (url) => {
     expect(url).to.equal('/nav.plain.html');
     return {
       ok: true,
       text: async () => `
         <div><p><a href="/en/">Home</a></p></div>
-        <div><ul>
+        <div><ul>${links || `
           <li><p>Summit 2027</p><ul>
             <li><a href="https://summit.adobe.com/na/pricing/">Worldwide Register</a></li>
           </ul></li>
           <li><p>Submission</p><ul>
             <li><a href="${window.location.pathname}">AEM ROCKSTAR</a></li>
           </ul></li>
-        </ul></div><div></div>`,
+        `}</ul></div><div></div>`,
     };
   };
   header = document.createElement('header');
@@ -86,5 +86,22 @@ describe('Shared navigation', () => {
       expect(document.body.style.overflowY).to.equal('');
       expect(document.activeElement).to.equal(button);
     });
+  });
+
+  it('closes the mobile menu and restores scrolling when a homepage anchor is selected', async () => {
+    await setViewport({ width: 375, height: 900 });
+    const href = `${window.location.pathname}#the-show`;
+    const nav = await fixture(`<li><a href="${href}"><strong>The Show</strong></a></li>`);
+    const button = nav.querySelector('.nav-hamburger button');
+    const link = nav.querySelector('.nav-sections a');
+    link.addEventListener('click', (event) => event.preventDefault());
+    button.click();
+    expect(nav.getAttribute('aria-expanded')).to.equal('true');
+    expect(document.body.style.overflowY).to.equal('hidden');
+    link.querySelector('strong').click();
+    expect(nav.getAttribute('aria-expanded')).to.equal('false');
+    expect(button.getAttribute('aria-label')).to.equal('Open navigation');
+    expect(document.body.style.overflowY).to.equal('');
+    expect(link.getAttribute('href')).to.equal(href);
   });
 });
