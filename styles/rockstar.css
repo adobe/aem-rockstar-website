@@ -173,7 +173,12 @@ body.rockstar-site {
 }
 
 .rockstar-home .backstage-gallery p {
+  display: contents;
   margin: 0;
+}
+
+.rockstar-home .backstage-gallery picture {
+  display: block;
   padding: 8px;
   background: var(--rockstar-yellow);
 }
