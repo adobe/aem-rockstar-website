@@ -22,11 +22,13 @@
   mask-size: 384px 256px;
 }
 
-.rockstar-fanzine .fanzine-edition {
+.rockstar-fanzine .fanzine-edition,
+.rockstar-fanzine .fanzine-masthead :where(h1) strong {
   display: inline-block;
   padding-inline: 8px;
   background: var(--rockstar-blue);
   color: var(--rockstar-ink);
+  font-weight: inherit;
   transform: rotate(3deg);
 }
 
@@ -117,6 +119,10 @@
   font-family: var(--rockstar-display);
   font-size: clamp(1.75rem, 3vw, 2.5rem);
   font-weight: 400;
+}
+
+.rockstar-fanzine .fanzine-feature figcaption p {
+  margin: 0;
 }
 
 @media (width >= 600px) {

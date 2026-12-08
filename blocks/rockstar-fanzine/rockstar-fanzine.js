@@ -1,7 +1,24 @@
 export default function decorate(block) {
   const row = block.firstElementChild;
   if (!row) return;
-  const [copy, edition, story, feature] = row.children;
+  const cells = [...row.children];
+  const copy = cells.find((cell) => cell.querySelector('h1')) || cells[0];
+  const edition = cells.find((cell) => /^\d+$/.test(cell.textContent.trim()) && !cell.querySelector('img'));
+  const feature = cells.find((cell) => cell !== copy && cell.querySelector('figure, picture, img'));
+  const storyCells = cells.filter((cell) => cell !== copy && cell !== feature && cell !== edition);
+  let story = storyCells.find((cell) => cell.querySelector('h2'))
+    || storyCells.find((cell) => cell.textContent.trim());
+  const storyHeading = copy?.querySelector('h1') && copy.querySelector('h2');
+  if (storyHeading) {
+    story = document.createElement('div');
+    let node = storyHeading;
+    while (node.parentElement !== copy) node = node.parentElement;
+    while (node) {
+      const next = node.nextSibling;
+      story.append(node);
+      node = next;
+    }
+  }
   copy?.classList.add('fanzine-masthead');
   const title = copy?.querySelector('h1, h2, h3');
   if (edition && title) {
@@ -22,14 +39,19 @@ export default function decorate(block) {
   spread.className = 'fanzine-spread';
   if (story) {
     story.classList.add('fanzine-story');
-    const heading = story.querySelector('h2');
-    if (heading?.textContent === 'Missed the show? Hit play.') {
-      heading.replaceChildren('Missed the show?', document.createElement('br'), 'Hit play.');
-    }
     spread.append(story);
   }
-  const figure = feature?.querySelector('figure');
-  if (figure) {
+  if (feature) {
+    let figure = feature.querySelector('figure');
+    if (!figure) {
+      figure = document.createElement('figure');
+      const picture = feature.querySelector('picture, img');
+      const caption = document.createElement('figcaption');
+      figure.append(picture.closest('a') || picture);
+      [...feature.childNodes].filter((node) => node.textContent.trim() || node.children?.length)
+        .forEach((node) => caption.append(node));
+      if (caption.childNodes.length) figure.append(caption);
+    }
     feature.replaceChildren(figure);
     feature.classList.add('fanzine-feature');
     spread.append(feature);

@@ -137,4 +137,53 @@ describe('Canvas reloadEditable hook', () => {
     expect(doc.querySelector('.rockstar-fanzine')).to.equal(liveHero);
     expectNoFakeBlocks(doc);
   });
+
+  it('preserves authored fanzine content and editor indices through page, block and inline refreshes', async () => {
+    const doc = await fixture();
+    const source = await fetch('/content/docs/library/blocks/rockstar-fanzine.html').then((response) => response.text());
+    const content = new DOMParser().parseFromString(source, 'text/html');
+    const sourceBlock = content.querySelector('.rockstar-fanzine');
+    sourceBlock.dataset.blockIndex = '0';
+    const title = sourceBlock.querySelector('h1');
+    const heading = sourceBlock.querySelector('h2');
+    title.dataset.proseIndex = '0';
+    heading.dataset.proseIndex = '2';
+    const image = sourceBlock.querySelector('img');
+    image.dataset.imageIndex = '0';
+    image.dataset.imageVersion = '1';
+    const main = doc.querySelector('main');
+    main.innerHTML = `<div>${sourceBlock.outerHTML}</div>
+      <div><h2>Recap</h2><div class="cards"><div><div>
+        <p><a href="/sessions/recording">Recording</a></p>
+      </div></div></div></div>`;
+    await frame.contentWindow.pageAPI.reloadEditable(main);
+    expect(main.querySelectorAll('.rockstar-fanzine')).to.have.lengthOf(1);
+    expect(main.querySelector('.fanzine-story h2').textContent).to.equal(heading.textContent);
+    expect(main.querySelector('.fanzine-story a').getAttribute('href'))
+      .to.equal(sourceBlock.querySelector('a').getAttribute('href'));
+    expect(main.querySelector('#the-show')).not.to.equal(null);
+    const scoped = doc.createElement('main');
+    heading.textContent = 'Missed the show? Hit play.';
+    scoped.innerHTML = `<div>${sourceBlock.outerHTML}</div>`;
+    const block = scoped.querySelector('.rockstar-fanzine');
+    const editedHeading = block.querySelector('h2');
+    await frame.contentWindow.pageAPI.reloadEditable(scoped);
+    expect(scoped.querySelector('.rockstar-fanzine')).to.equal(block);
+    expect(block.dataset.blockIndex).to.equal('0');
+    expect(block.dataset.blockStatus).to.equal('loaded');
+    expect(block.querySelector('.fanzine-story h2')).to.equal(editedHeading);
+    expect(editedHeading.innerHTML).to.equal(heading.innerHTML);
+    expect(block.querySelector('img').dataset.imageIndex).to.equal('0');
+    expect(block.querySelector('img').dataset.imageVersion).to.equal('1');
+    main.querySelector('.rockstar-fanzine').replaceWith(block);
+    const inline = doc.createElement('main');
+    inline.innerHTML = `<div>${title.outerHTML}</div>`;
+    const editedTitle = inline.querySelector('h1');
+    await frame.contentWindow.pageAPI.reloadEditable(inline);
+    expect(inline.querySelector('h1')).to.equal(editedTitle);
+    expect(editedTitle.innerHTML).to.equal(title.innerHTML);
+    expect(editedTitle.dataset.proseIndex).to.equal('0');
+    expect(inline.querySelector('.rockstar-fanzine')).to.equal(null);
+    expectNoFakeBlocks(doc);
+  });
 });

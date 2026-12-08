@@ -1,0 +1,12 @@
+{
+  "total": 1,
+  "offset": 0,
+  "limit": 1,
+  "data": [
+    {
+      "name": "Rockstar Fanzine",
+      "path": "https://content.da.live/adobe/aem-rockstar-website/docs/library/blocks/rockstar-fanzine"
+    }
+  ],
+  ":type": "sheet"
+}

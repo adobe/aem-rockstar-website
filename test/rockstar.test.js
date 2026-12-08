@@ -202,6 +202,60 @@ describe('Rockstar homepage preparation', () => {
     expect(main.querySelector('.rockstar-fanzine')).to.equal(null);
   });
 
+  it('uses the library hero without skipping or duplicating the remaining homepage transformations', async () => {
+    const source = await fetch('/content/docs/library/blocks/rockstar-fanzine.html').then((response) => response.text());
+    const main = new DOMParser().parseFromString(source, 'text/html').querySelector('main');
+    const rest = fixture(`<div><h2>Recap</h2><div class="cards">
+      <div><div><p><a href="/sessions/recording">Recording</a></p></div></div>
+      <div><div><p>Masterclass tour</p></div></div>
+    </div></div>
+    <div><h2>Past winners</h2><p>Our history.</p><div class="past-winners"></div></div>
+    <div><div class="news"></div></div><div><div class="columns"></div></div>`);
+    main.append(...rest.children);
+    const block = main.querySelector('.rockstar-fanzine');
+    const title = block.querySelector('h1');
+    const heading = block.querySelector('h2');
+    const action = block.querySelector('a');
+    const image = block.querySelector('img');
+    const caption = block.querySelector('img').closest('div').querySelector('p strong');
+    const titleHTML = title.innerHTML;
+    const storyHTML = heading.parentElement.innerHTML;
+    block.firstElementChild.prepend(block.firstElementChild.lastElementChild);
+    prepareRockstarFanzine(main);
+    prepareRockstarFanzine(main);
+    expect(main.querySelector('.rockstar-fanzine')).to.equal(block);
+    expect(heading.parentElement.innerHTML).to.equal(storyHTML);
+    decorateFanzine(block);
+    expect(block.querySelector('.fanzine-masthead h1')).to.equal(title);
+    expect(title.innerHTML).to.equal(titleHTML);
+    expect(block.querySelector('.fanzine-story h2')).to.equal(heading);
+    expect(block.querySelector('.fanzine-story a')).to.equal(action);
+    expect(block.querySelector('.fanzine-feature img')).to.equal(image);
+    expect(block.querySelector('figcaption strong')).to.equal(caption);
+    expect(main.querySelector('.cards').children).to.have.lengthOf(1);
+    expect(main.querySelectorAll('#backstage')).to.have.lengthOf(1);
+    expect(main.querySelectorAll('.rockstar-story')).to.have.lengthOf(1);
+    expect(main.querySelector('#the-show .section-metadata').textContent).to.include('gig-replay');
+    expect(main.querySelector('#the-community .section-metadata').textContent).to.include('gig-community');
+    expect(main.querySelector('.news').parentElement.textContent).to.include('gig-news');
+    expect(main.lastElementChild.querySelector('.columns')).not.to.equal(null);
+  });
+
+  it('accepts a combined masthead and story without an edition or portrait', async () => {
+    const source = await fetch('/content/drafts/rockstar-fanzine-edge.html').then((response) => response.text());
+    const main = new DOMParser().parseFromString(source, 'text/html').querySelector('main');
+    const block = main.querySelector('.rockstar-fanzine');
+    const title = block.querySelector('h1');
+    const heading = block.querySelector('h2');
+    const action = block.querySelector('a');
+    prepareRockstarFanzine(main);
+    decorateFanzine(block);
+    expect(block.querySelector('.fanzine-masthead h1')).to.equal(title);
+    expect(block.querySelector('.fanzine-story h2')).to.equal(heading);
+    expect(block.querySelector('.fanzine-story a')).to.equal(action);
+    expect(block.querySelector('.fanzine-feature, .fanzine-edition')).to.equal(null);
+  });
+
   it('archives older decorated news once and labels the historical submission destination', () => {
     const main = fixture(`<div class="gig-news"><div class="block-group-wrapper">
       <div class="news-wrapper">One</div><div class="news-wrapper">Two</div>

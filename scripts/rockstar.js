@@ -49,38 +49,47 @@ export function prepareRockstarPage(main) {
  */
 export function prepareRockstarHome(main, context = main) {
   if (!main) return null;
-  if (main.querySelector('.rockstar-hero, .rockstar-fanzine')) {
+  const existingHero = main.querySelector('.rockstar-hero, .rockstar-fanzine');
+  if (existingHero?.dataset.rockstarPrepared) {
     document.body.classList.add('rockstar-home');
     return null;
   }
-  const firstSection = [...main.children].find((section) => section.querySelector('h1'));
+  // Inline edits within an authored hero must not be auto-blocked into a new hero.
+  if (!existingHero && main !== context
+    && context.querySelector('[data-rockstar-prepared="authored"]')) return null;
+  const firstSection = existingHero?.closest('main > div')
+    || [...main.children].find((section) => section.querySelector('h1'));
   const title = firstSection?.querySelector('h1');
-  if (!title) return null;
+  if (!firstSection || (!title && !existingHero)) return null;
 
   document.body.classList.add('rockstar-home');
   const recap = main.querySelector('.cards');
   const recording = (recap || context.querySelector('.cards'))?.querySelector('a[href*="/sessions/"]');
-  const winner = firstSection.querySelector('h2');
-  const copy = document.createElement('div');
-  copy.append(title);
-  const invitation = document.createElement('p');
-  invitation.textContent = 'Big ideas. Live demos. Loud applause.';
-  copy.append(invitation);
-  const action = document.createElement('p');
-  const link = document.createElement('a');
-  const hasCommunity = !!context.querySelector('.past-winners');
-  link.href = recording?.href || (hasCommunity ? '#the-community' : '/en/submission-guide');
-  link.textContent = 'Explore the submission guide';
-  if (recording) link.textContent = 'Watch the 2026 replay';
-  else if (hasCommunity) link.textContent = 'Meet the community';
-  action.append(link);
-  const hero = buildBlock('rockstar-hero', [[{ elems: [...copy.childNodes] }, '11', { elems: [action] }]]);
-  if (winner) {
-    const winnerNote = document.createElement('p');
-    winnerNote.textContent = winner.textContent;
-    recap?.firstElementChild?.firstElementChild?.append(winnerNote);
+  let hero = null;
+  if (!existingHero) {
+    const winner = firstSection.querySelector('h2');
+    const copy = document.createElement('div');
+    copy.append(title);
+    const invitation = document.createElement('p');
+    invitation.textContent = 'Big ideas. Live demos. Loud applause.';
+    copy.append(invitation);
+    const action = document.createElement('p');
+    const link = document.createElement('a');
+    const hasCommunity = !!context.querySelector('.past-winners');
+    link.href = recording?.href || (hasCommunity ? '#the-community' : '/en/submission-guide');
+    link.textContent = 'Explore the submission guide';
+    if (recording) link.textContent = 'Watch the 2026 replay';
+    else if (hasCommunity) link.textContent = 'Meet the community';
+    action.append(link);
+    hero = buildBlock('rockstar-hero', [[{ elems: [...copy.childNodes] }, '11', { elems: [action] }]]);
+    if (winner) {
+      const winnerNote = document.createElement('p');
+      winnerNote.textContent = winner.textContent;
+      recap?.firstElementChild?.firstElementChild?.append(winnerNote);
+    }
+    firstSection.replaceChildren(hero);
   }
-  firstSection.replaceChildren(hero);
+  (existingHero || hero).dataset.rockstarPrepared = existingHero ? 'authored' : 'generated';
   styleSection(firstSection, 'gig-poster');
 
   if (recap) {
@@ -220,12 +229,14 @@ export function prepareRockstarFanzine(main, context = main) {
     figure.append(picture, caption);
     feature.append(figure);
   }
-  hero.replaceWith(buildBlock('rockstar-fanzine', [[
+  const fanzine = buildBlock('rockstar-fanzine', [[
     { elems: [...copy.childNodes] },
     edition.textContent,
     { elems: [...story.childNodes] },
     { elems: [...feature.childNodes] },
-  ]]));
+  ]]);
+  fanzine.dataset.rockstarPrepared = 'generated';
+  hero.replaceWith(fanzine);
 }
 
 export function finishRockstarHome(main) {
