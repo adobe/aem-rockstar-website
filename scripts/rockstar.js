@@ -47,29 +47,28 @@ export function prepareRockstarPage(main) {
 /**
  * Adapts the authored home content without changing other pages or its source blocks.
  */
-export function prepareRockstarHome(main) {
+export function prepareRockstarHome(main, context = main) {
   if (!main) return null;
   if (main.querySelector('.rockstar-hero, .rockstar-fanzine')) {
     document.body.classList.add('rockstar-home');
     return null;
   }
-  const firstSection = main.firstElementChild;
+  const firstSection = [...main.children].find((section) => section.querySelector('h1'));
   const title = firstSection?.querySelector('h1');
   if (!title) return null;
 
   document.body.classList.add('rockstar-home');
   const recap = main.querySelector('.cards');
-  const recording = recap?.querySelector('a[href*="/sessions/"]');
+  const recording = (recap || context.querySelector('.cards'))?.querySelector('a[href*="/sessions/"]');
   const winner = firstSection.querySelector('h2');
   const copy = document.createElement('div');
-  title.textContent = 'AEM Rockstar';
   copy.append(title);
   const invitation = document.createElement('p');
   invitation.textContent = 'Big ideas. Live demos. Loud applause.';
   copy.append(invitation);
   const action = document.createElement('p');
   const link = document.createElement('a');
-  const hasCommunity = !!main.querySelector('.past-winners');
+  const hasCommunity = !!context.querySelector('.past-winners');
   link.href = recording?.href || (hasCommunity ? '#the-community' : '/en/submission-guide');
   link.textContent = 'Explore the submission guide';
   if (recording) link.textContent = 'Watch the 2026 replay';
@@ -182,8 +181,8 @@ export function prepareRockstarHome(main) {
   return hero;
 }
 
-export function prepareRockstarFanzine(main) {
-  const hero = prepareRockstarHome(main);
+export function prepareRockstarFanzine(main, context = main) {
+  const hero = prepareRockstarHome(main, context);
   if (!hero) return;
   const [copy, edition, action] = hero.firstElementChild.children;
   const replay = action.querySelector('a');
@@ -202,10 +201,13 @@ export function prepareRockstarFanzine(main) {
   story.append(heading, introduction, ...action.childNodes);
 
   const feature = document.createElement('div');
-  const winner = main.querySelector('.past-winners > div');
-  const image = winner?.children[1]?.querySelector('img');
-  const name = winner?.children[2]?.textContent.trim();
-  const year = winner?.children[0]?.textContent.trim();
+  const winners = main.querySelector('.past-winners') || context.querySelector('.past-winners');
+  const winner = winners?.querySelector('.winner-card') || winners?.firstElementChild;
+  const image = winner?.querySelector('.winner-photo') || winner?.children[1]?.querySelector('img');
+  const name = winner?.querySelector('.winner-name')?.textContent.trim()
+    || winner?.children[2]?.textContent.trim();
+  const year = winner?.querySelector('.year-badge')?.textContent.trim()
+    || winner?.children[0]?.textContent.trim();
   if (image && name && year) {
     const figure = document.createElement('figure');
     const picture = createOptimizedPicture(image.src, name, true, [{ width: '800' }]);

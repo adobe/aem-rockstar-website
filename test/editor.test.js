@@ -1,0 +1,140 @@
+/* global describe, it, afterEach */
+import { expect } from '@esm-bundle/chai';
+
+let frame;
+
+async function fixture(earlyReload = false) {
+  frame = document.createElement('iframe');
+  frame.srcdoc = `<!doctype html><html><head>
+    <meta name="theme" content="home">
+    <link rel="stylesheet" href="/styles/styles.css">
+    <script>
+      const originalFetch = window.fetch;
+      window.fetch = (url, options) => {
+        if (url === '/nav.plain.html') {
+          return Promise.resolve(new Response('<div><p><a href="/en/">Home</a></p></div><div><ul><li>Menu</li></ul></div><div></div>'));
+        }
+        if (url === '/footer.plain.html') return Promise.resolve(new Response('<div>Footer</div>'));
+        return originalFetch(url, options);
+      };
+    </script>
+  </head><body><header></header><main>
+    <div><h1>AEM Rockstar</h1></div>
+    <div><h2>Recap</h2><div class="cards" data-block-index="16"><div><div>
+      <p><a href="/sessions/recording">Recording</a></p><p>Recording description.</p>
+    </div></div></div></div>
+  </main><footer></footer>
+    <script type="module">
+      try {
+        window.pageAPI = await import('/scripts/scripts.js');
+        if (${earlyReload}) {
+          document.querySelector('main').innerHTML = '<div><h1>Early Canvas update</h1></div><div><h2>Recap</h2><div class="cards"><div><div><p><a href="/sessions/early">Recording</a></p></div></div></div></div>';
+          await window.pageAPI.reloadEditable(document.querySelector('main'));
+        }
+        await new Promise((resolve) => {
+          const ready = () => {
+            if (!document.querySelector('.rockstar-fanzine[data-block-status="loaded"]')
+              || !document.querySelector('header .header[data-block-status="loaded"]')
+              || !document.querySelector('footer .footer[data-block-status="loaded"]')) return;
+            observer.disconnect();
+            resolve();
+          };
+          const observer = new MutationObserver(ready);
+          observer.observe(document.body, { childList: true, subtree: true, attributes: true });
+          ready();
+        });
+        parent.postMessage({ type: 'editor-ready' }, parent.location.origin);
+      } catch (error) {
+        parent.postMessage({ type: 'editor-ready', error: error.message }, parent.location.origin);
+      }
+    </script>
+  </body></html>`;
+  await new Promise((resolve, reject) => {
+    const ready = (event) => {
+      if (event.source !== frame.contentWindow || event.data?.type !== 'editor-ready') return;
+      window.removeEventListener('message', ready);
+      if (event.data.error) reject(new Error(event.data.error));
+      else resolve();
+    };
+    window.addEventListener('message', ready);
+    document.body.append(frame);
+  });
+  return frame.contentDocument;
+}
+
+function expectNoFakeBlocks(doc) {
+  expect(doc.querySelector('main .metadata, main [data-block-name$="-wrapper"]')).to.equal(null);
+  const requests = frame.contentWindow.performance.getEntriesByType('resource')
+    .map(({ name }) => new URL(name).pathname);
+  expect(requests.filter((name) => /\/blocks\/(?:metadata|[^/]*-wrapper)\//.test(name)))
+    .to.deep.equal([]);
+}
+
+afterEach(() => frame?.remove());
+
+describe('Canvas reloadEditable hook', () => {
+  it('lets an early Canvas update supersede initial async page preparation', async () => {
+    const doc = await fixture(true);
+    expect(doc.querySelectorAll('.rockstar-fanzine')).to.have.lengthOf(1);
+    expect(doc.querySelector('.rockstar-fanzine h1').textContent).to.include('Early Canvas update');
+    expect(doc.body.classList.contains('appear')).to.equal(true);
+    expectNoFakeBlocks(doc);
+  });
+
+  it('rebuilds the homepage from fresh Canvas markup without reloading the header or footer', async () => {
+    const doc = await fixture();
+    const main = doc.querySelector('main');
+    const nav = doc.querySelector('header nav');
+    const footer = doc.querySelector('.footer-inner');
+    main.innerHTML = `<div><div class="metadata">
+      <div><div>Theme</div><div>home</div></div>
+      <div><div>Title</div><div>Edited home</div></div>
+    </div></div><div><h1 data-prose-index="42">Edited AEM Rockstar</h1></div>
+    <div><h2>Recap</h2><div class="cards" data-block-index="16"><div><div>
+      <p><a href="/sessions/updated">Updated recording</a></p><p>Updated description.</p>
+    </div></div></div></div>`;
+    const heading = main.querySelector('h1');
+    await frame.contentWindow.pageAPI.reloadEditable(main);
+    expect(main.querySelectorAll('.rockstar-fanzine[data-block-status="loaded"]')).to.have.lengthOf(1);
+    expect(main.querySelector('.rockstar-fanzine h1')).to.equal(heading);
+    expect(heading.textContent).to.include('Edited AEM Rockstar');
+    expect(heading.dataset.proseIndex).to.equal('42');
+    expect(main.querySelector('.rockstar-fanzine a').pathname).to.equal('/sessions/updated');
+    expect(doc.title).to.equal('Edited home');
+    expect(doc.querySelector('header nav')).to.equal(nav);
+    expect(doc.querySelector('.footer-inner')).to.equal(footer);
+    expectNoFakeBlocks(doc);
+  });
+
+  it('prepares a detached homepage heading using the live page replay context', async () => {
+    const doc = await fixture();
+    const liveHero = doc.querySelector('.rockstar-fanzine');
+    const main = doc.createElement('main');
+    main.innerHTML = '<div><h1 data-prose-index="42">Updated headline</h1></div>';
+    const heading = main.querySelector('h1');
+    await frame.contentWindow.pageAPI.reloadEditable(main);
+    expect(main.querySelector('.rockstar-fanzine h1')).to.equal(heading);
+    expect(heading.textContent).to.include('Updated headline');
+    expect(main.querySelector('.rockstar-fanzine a').pathname).to.equal('/sessions/recording');
+    expect(main.querySelector('.fanzine-story h2').textContent).to.include('Missed the show?');
+    expect(doc.querySelector('.rockstar-fanzine')).to.equal(liveHero);
+    expectNoFakeBlocks(doc);
+  });
+
+  it('decorates a detached authored block without touching the rest of the live page', async () => {
+    const doc = await fixture();
+    const liveHero = doc.querySelector('.rockstar-fanzine');
+    const main = doc.createElement('main');
+    main.innerHTML = `<div><div class="cards" data-block-index="16"><div><div>
+      <p><a href="/sessions/updated">Updated recording</a></p><p>Updated description.</p>
+    </div></div></div></div>`;
+    const block = main.querySelector('.cards');
+    await frame.contentWindow.pageAPI.reloadEditable(main);
+    expect(main.querySelector('.cards')).to.equal(block);
+    expect(block.dataset.blockIndex).to.equal('16');
+    expect(block.dataset.blockStatus).to.equal('loaded');
+    expect(block.querySelector('li').textContent).to.include('Updated description.');
+    expect(doc.querySelector('.rockstar-fanzine')).to.equal(liveHero);
+    expectNoFakeBlocks(doc);
+  });
+});

@@ -186,30 +186,72 @@ export function decorateMain(main) {
   addVideo(main);
 }
 
+const mainPreparations = new WeakMap();
+const rockstarStyleLoads = new Map();
+
+async function prepareMain(main) {
+  // Canvas can replace this main while initial imports or styles are still loading.
+  const preparation = {};
+  mainPreparations.set(main, preparation);
+  const current = () => mainPreparations.get(main) === preparation;
+  if (main.querySelector('.metadata')) {
+    const { default: preparePageMetadata } = await import('./page-metadata.js');
+    if (!current()) return false;
+    preparePageMetadata(main);
+  }
+  decorateTemplateAndTheme();
+  const rockstarPage = /^\/en\/(?:submission-(?:guide|2026)|masterclass(?:\/.*)?)\/?$/.test(window.location.pathname);
+  if (document.body.classList.contains('home') || rockstarPage) {
+    const { prepareRockstarFanzine, prepareRockstarPage } = await import('./rockstar.js');
+    if (!current()) return false;
+    document.body.classList.add('rockstar-site', 'rockstar-grunge');
+    const styles = ['rockstar'];
+    if (document.body.classList.contains('home')) {
+      prepareRockstarFanzine(main, document.querySelector('main') || main);
+    } else {
+      document.body.classList.add('rockstar-inner');
+      prepareRockstarPage(main);
+      styles.push('rockstar-pages');
+    }
+    styles.push('rockstar-grunge');
+    await Promise.all(styles.map((style) => {
+      if (!rockstarStyleLoads.has(style)) {
+        rockstarStyleLoads.set(style, loadCSS(`${window.hlx.codeBasePath}/styles/${style}.css`));
+      }
+      return rockstarStyleLoads.get(style);
+    }));
+  }
+  return current();
+}
+
+async function finishMain(main) {
+  if (document.body.classList.contains('rockstar-home')) {
+    const { finishRockstarHome } = await import('./rockstar.js');
+    finishRockstarHome(main);
+  }
+}
+
+/**
+ * Renders fresh editable content supplied by Canvas, including detached scopes.
+ * @param {Element} main The undecorated content container
+ */
+export async function reloadEditable(main) {
+  if (!await prepareMain(main)) return;
+  decorateMain(main);
+  if (main.isConnected) document.body.classList.add('appear');
+  await loadSections(main);
+  await finishMain(main);
+}
+
 /**
  * Loads everything needed to get to LCP.
  * @param {Element} doc The container element
  */
 async function loadEager(doc) {
   document.documentElement.lang = 'en';
-  decorateTemplateAndTheme();
   const main = doc.querySelector('main');
   if (main) {
-    const rockstarPage = /^\/en\/(?:submission-(?:guide|2026)|masterclass(?:\/.*)?)\/?$/.test(window.location.pathname);
-    if (doc.body.classList.contains('home') || rockstarPage) {
-      const { prepareRockstarFanzine, prepareRockstarPage } = await import('./rockstar.js');
-      doc.body.classList.add('rockstar-site', 'rockstar-grunge');
-      const styles = ['rockstar'];
-      if (doc.body.classList.contains('home')) {
-        prepareRockstarFanzine(main);
-      } else {
-        doc.body.classList.add('rockstar-inner');
-        prepareRockstarPage(main);
-        styles.push('rockstar-pages');
-      }
-      styles.push('rockstar-grunge');
-      await Promise.all(styles.map((style) => loadCSS(`${window.hlx.codeBasePath}/styles/${style}.css`)));
-    }
+    if (!await prepareMain(main)) return;
     decorateMain(main);
     document.body.classList.add('appear');
     await loadSection(main.querySelector('.section'), waitForFirstImage);
@@ -232,10 +274,7 @@ async function loadEager(doc) {
 async function loadLazy(doc) {
   const main = doc.querySelector('main');
   await loadSections(main);
-  if (doc.body.classList.contains('rockstar-home')) {
-    const { finishRockstarHome } = await import('./rockstar.js');
-    finishRockstarHome(main);
-  }
+  await finishMain(main);
 
   const { hash } = window.location;
   const element = hash ? doc.getElementById(hash.substring(1)) : false;
@@ -271,7 +310,10 @@ async function loadLazy(doc) {
 
 (() => {
   const hasQE = new URL(window.location.href).searchParams.has('quick-edit');
-  if (hasQE) import('../tools/quick-edit/quick-edit.js').then((mod) => mod.default());
+  const canvasPreview = /\.(?:stage-)?preview\.da\.live$/.test(window.location.hostname);
+  if (hasQE && !canvasPreview) {
+    import('../tools/quick-edit/quick-edit.js').then((mod) => mod.default());
+  }
 })();
 
 /**
