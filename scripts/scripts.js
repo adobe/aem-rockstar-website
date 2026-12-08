@@ -176,6 +176,7 @@ function addVideo(main) {
  * @param {Element} main The main element
  */
 export function decorateMain(main) {
+  if (main.querySelector(':scope > .section[data-section-status]')) return;
   // hopefully forward compatible button decoration
   decorateButtons(main);
   decorateIcons(main);
