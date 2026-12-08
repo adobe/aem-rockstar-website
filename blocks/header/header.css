@@ -1,5 +1,8 @@
 header .nav-wrapper {
-  background-color: var(--dark-background-color);
+  top: 0;
+  background-color: var(--nav-background-color);
+  color: var(--nav-text-color);
+  border-bottom: 1px solid var(--nav-border-color);
   width: 100%;
   z-index: 2;
   position: fixed;
@@ -12,11 +15,11 @@ header nav {
     'hamburger brand tools' var(--nav-height)
     'sections sections sections' 1fr / auto 1fr auto;
   align-items: center;
-  gap: 0 2em;
+  gap: 0 16px;
   margin: auto;
   max-width: 1264px;
   height: var(--nav-height);
-  padding: 0 1rem;
+  padding: 0 20px;
   font-family: var(--body-font-family);
 }
 
@@ -26,26 +29,24 @@ header nav[aria-expanded="true"] {
     'sections sections' 1fr
     'tools tools' var(--nav-height) / auto 1fr;
   overflow-y: auto;
-  min-height: 300px;
+  height: auto;
+  max-height: 100dvh;
 }
 
 .icon-home {
   display: flex;
 }
 
-@media (width >= 600px) {
-  header nav {
-    padding: 0 2rem;
-  }
-}
-
 @media (width >= 900px) {
   header nav {
     display: flex;
     justify-content: space-between;
+    padding-inline: 32px;
+    gap: 24px;
   }
 
   header nav[aria-expanded="true"] {
+    height: var(--nav-height);
     min-height: 0;
     overflow: visible;
   }
@@ -61,21 +62,37 @@ header nav a:any-link {
   text-decoration: none;
 }
 
+header nav a:hover,
+header nav a[aria-current="page"] {
+  text-decoration: underline;
+  text-underline-offset: .35em;
+}
+
+header nav :focus-visible {
+  outline: 3px solid currentcolor;
+  outline-offset: 5px;
+}
+
 /* hamburger */
 header nav .nav-hamburger {
   grid-area: hamburger;
-  height: 22px;
+  min-width: 44px;
+  height: 44px;
   display: flex;
   align-items: center;
 }
 
 header nav .nav-hamburger button {
-  height: 22px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
   margin: 0;
   border: 0;
   border-radius: 0;
   padding: 0;
-  background-color: var(--background-color);
+  background: transparent;
   color: inherit;
   overflow: initial;
   text-overflow: initial;
@@ -143,17 +160,31 @@ header nav[aria-expanded="true"] .nav-hamburger-icon::after {
 }
 
 .icon-twitter-x > img {
-  filter: invert(.2);
+  filter: invert(1);
   height: 24px;
 }
 
 /* brand */
 header .nav-brand {
   grid-area: brand;
-  flex-basis: 128px;
+  flex: 0 0 auto;
   font-size: var(--heading-font-size-s);
   font-weight: 700;
   line-height: 1;
+}
+
+header nav .nav-brand a {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+header .nav-wordmark {
+  font-family: anton, sans-serif;
+  font-size: 1.2rem;
+  font-weight: 400;
+  letter-spacing: .02em;
+  white-space: nowrap;
 }
 
 header nav .nav-brand img {
@@ -173,6 +204,7 @@ header nav[aria-expanded="true"] .nav-sections {
   display: block;
   visibility: visible;
   align-self: start;
+  padding-block: 12px;
 }
 
 header nav .nav-sections ul  {
@@ -184,7 +216,7 @@ header nav .nav-sections ul  {
 
 header nav .nav-sections ul > li {
   font-weight: 700;
-  color: white;
+  color: var(--nav-text-color);
 }
 
 header nav .nav-sections ul > li > ul {
@@ -204,6 +236,7 @@ header nav .nav-sections ul > li > ul > li {
 
   header nav[aria-expanded="true"] .nav-sections {
     align-self: unset;
+    padding-block: 0;
   }
 
   header nav .nav-sections .nav-drop {
@@ -235,7 +268,7 @@ header nav .nav-sections ul > li > ul > li {
 
   header nav .nav-sections ul {
     display: flex;
-    gap: 2em;
+    gap: 24px;
     margin: 0;
     font-size: var(--body-font-size-xs);
   }
@@ -255,15 +288,12 @@ header nav .nav-sections ul > li > ul > li {
     display: block;
     position: absolute;
     left: -1em;
-    width: 200px;
+    width: 220px;
     margin-top: 9px;
-    padding: .5em;
-    background-color: white;
+    padding: 12px 16px;
+    background-color: var(--nav-background-color);
     white-space: initial;
-    border-bottom: white 1px solid;
-    border-radius: 0 0 14px 14px;
-    border-left: white 1px solid;
-    border-right: white 1px solid;
+    border: 1px solid var(--nav-border-color);
   }
 
   header nav .nav-sections > ul > li > ul::before {
@@ -275,12 +305,12 @@ header nav .nav-sections ul > li > ul > li {
     height: 0;
     border-left: 8px solid transparent;
     border-right: 8px solid transparent;
-    border-bottom: 8px solid var(--highlight-background-color);
+    border-bottom: 8px solid var(--nav-border-color);
   }
 
   header nav .nav-sections > ul > li > ul > li {
     padding: 8px 0;
-    color: var(--dark-background-color);
+    color: var(--nav-text-color);
   }
 }
 

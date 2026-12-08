@@ -22,18 +22,6 @@ body.rockstar-grunge {
   outline-color: currentcolor;
 }
 
-.rockstar-grunge header,
-.rockstar-grunge header .nav-wrapper {
-  background: var(--rockstar-ink);
-  color: var(--rockstar-white);
-  border-color: var(--rockstar-yellow);
-}
-
-.rockstar-grunge header nav .nav-sections ul > li,
-.rockstar-grunge header nav .nav-hamburger button {
-  color: var(--rockstar-white);
-}
-
 .rockstar-grunge main > .section.gig-poster {
   background: transparent;
   padding: 32px 22px 56px;

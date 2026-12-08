@@ -7,7 +7,7 @@ function closeOnEscape(e) {
   if (e.code === 'Escape') {
     const nav = document.getElementById('nav');
     const navSections = nav.querySelector('.nav-sections');
-    const navSectionExpanded = navSections.querySelector('[aria-expanded="true"]');
+    const navSectionExpanded = navSections?.querySelector('[aria-expanded="true"]');
     if (navSectionExpanded && isDesktop.matches) {
       // eslint-disable-next-line no-use-before-define
       toggleAllNavSections(navSections);
@@ -21,18 +21,14 @@ function closeOnEscape(e) {
 }
 
 function openOnKeydown(e) {
-  const focused = document.activeElement;
-  const isNavDrop = focused.className === 'nav-drop';
-  if (isNavDrop && (e.code === 'Enter' || e.code === 'Space')) {
-    const dropExpanded = focused.getAttribute('aria-expanded') === 'true';
+  const drop = e.currentTarget;
+  if (e.target === drop && (e.code === 'Enter' || e.code === 'Space')) {
+    e.preventDefault();
+    const dropExpanded = drop.getAttribute('aria-expanded') === 'true';
     // eslint-disable-next-line no-use-before-define
-    toggleAllNavSections(focused.closest('.nav-sections'));
-    focused.setAttribute('aria-expanded', dropExpanded ? 'false' : 'true');
+    toggleAllNavSections(drop.closest('.nav-sections'));
+    drop.setAttribute('aria-expanded', dropExpanded ? 'false' : 'true');
   }
-}
-
-function focusNavSection() {
-  document.activeElement.addEventListener('keydown', openOnKeydown);
 }
 
 /**
@@ -41,7 +37,7 @@ function focusNavSection() {
  * @param {Boolean} expanded Whether the element should be expanded or collapsed
  */
 function toggleAllNavSections(sections, expanded = false) {
-  sections.querySelectorAll('.nav-sections > ul > li').forEach((section) => {
+  sections?.querySelectorAll(':scope > ul > li').forEach((section) => {
     section.setAttribute('aria-expanded', expanded);
   });
 }
@@ -57,23 +53,23 @@ function toggleMenu(nav, navSections, forceExpanded = null) {
   const button = nav.querySelector('.nav-hamburger button');
   document.body.style.overflowY = (expanded || isDesktop.matches) ? '' : 'hidden';
   nav.setAttribute('aria-expanded', expanded ? 'false' : 'true');
-  toggleAllNavSections(navSections, expanded || isDesktop.matches ? 'false' : 'true');
+  toggleAllNavSections(navSections, !(expanded || isDesktop.matches));
   button.setAttribute('aria-label', expanded ? 'Open navigation' : 'Close navigation');
   // enable nav dropdown keyboard accessibility
-  const navDrops = navSections.querySelectorAll('.nav-drop');
+  const navDrops = navSections?.querySelectorAll('.nav-drop') || [];
   if (isDesktop.matches) {
     navDrops.forEach((drop) => {
       if (!drop.hasAttribute('tabindex')) {
         drop.setAttribute('role', 'button');
         drop.setAttribute('tabindex', 0);
-        drop.addEventListener('focus', focusNavSection);
+        drop.addEventListener('keydown', openOnKeydown);
       }
     });
   } else {
     navDrops.forEach((drop) => {
       drop.removeAttribute('role');
       drop.removeAttribute('tabindex');
-      drop.removeEventListener('focus', focusNavSection);
+      drop.removeEventListener('keydown', openOnKeydown);
     });
   }
   // enable menu collapse on escape keypress
@@ -110,35 +106,12 @@ export default async function decorate(block) {
     });
 
     const navSections = nav.querySelector('.nav-sections');
-    if (document.body.classList.contains('rockstar-site') && navSections) {
-      const home = document.body.classList.contains('rockstar-home') ? '' : '/en/';
-      const links = [
-        ['The Show', `${home}#the-show`],
-        ['The Community', `${home}#the-community`],
-        ['Latest News', `${home}#latest-news--updates`],
-        ['Masterclass', '/en/masterclass'],
-        ['Submission Guide', '/en/submission-guide'],
-      ];
-      const list = document.createElement('ul');
-      links.forEach(([label, href]) => {
-        const item = document.createElement('li');
-        const link = document.createElement('a');
-        link.textContent = label;
-        link.href = href;
-        if (link.pathname.replace(/\/$/, '') === window.location.pathname.replace(/\/$/, '') && !link.hash) {
-          link.setAttribute('aria-current', 'page');
-        }
-        item.append(link);
-        list.append(item);
-      });
-      navSections.replaceChildren(list);
-      const brand = nav.querySelector('.nav-brand a');
-      if (brand) {
-        const wordmark = document.createElement('span');
-        wordmark.className = 'nav-wordmark';
-        wordmark.textContent = 'AEM ROCKSTAR';
-        brand.append(wordmark);
-      }
+    const brand = nav.querySelector('.nav-brand a');
+    if (brand) {
+      const wordmark = document.createElement('span');
+      wordmark.className = 'nav-wordmark';
+      wordmark.textContent = 'AEM ROCKSTAR';
+      brand.append(wordmark);
     }
     if (navSections) {
       navSections.querySelectorAll(':scope > ul > li').forEach((navSection) => {
@@ -173,9 +146,14 @@ export default async function decorate(block) {
     block.append(navWrapper);
 
     block.querySelectorAll('a').forEach((a) => {
+      if (a.origin === window.location.origin
+        && a.pathname.replace(/\/$/, '') === window.location.pathname.replace(/\/$/, '')
+        && !a.hash) {
+        a.setAttribute('aria-current', 'page');
+      }
       if (a.href.startsWith('https://summit') || a.href.startsWith('https://twitter')) {
         a.target = '_blank';
-        a.setAttribute('area-label', 'Opens in new tab');
+        a.setAttribute('aria-label', `${a.textContent.trim()} (opens in new tab)`);
       }
     });
     const adobe = block.querySelector('img[data-icon-name="home"]');
@@ -183,6 +161,6 @@ export default async function decorate(block) {
     adobe?.setAttribute('alt', 'Adobe logo');
     xLogo?.setAttribute('alt', 'X logo');
     const logoLink = block.querySelector('.nav-brand a');
-    logoLink.setAttribute('aria-label', 'AEM Rockstar Home');
+    logoLink?.setAttribute('aria-label', 'AEM Rockstar Home');
   }
 }

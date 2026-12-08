@@ -40,7 +40,10 @@
   --heading-font-size-xs: 1rem;
 
   /* nav height */
-  --nav-height: 41px;
+  --nav-height: 72px;
+  --nav-background-color: #181817;
+  --nav-text-color: #f4f4ee;
+  --nav-border-color: #deded7;
 
   /* standard shadow */
   --box-shadow: rgb(0 0 0 / 0%) 0 0 0 0, rgb(0 0 0 / 0%) 0 0 0 0, rgb(0 0 0 / 10%) 0 0 50px -5px, rgb(0 0 0 / 4%) 0 10px 10px -5px;
@@ -56,6 +59,14 @@
   --card: #10121a;                       /* card bg */
   --shadow: 0 10px 30px rgb(0 0 0 / 45%);
   --radius-xl: 22px;
+}
+
+@font-face {
+  font-family: Anton;
+  src: url('../fonts/anton-latin.woff2') format('woff2');
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
 }
 
 @font-face {
@@ -117,7 +128,7 @@ html {
 
 header {
   height: var(--nav-height);
-  background-color: var(--dark-background-color);
+  background-color: var(--nav-background-color);
 }
 
 h1, h2, h3,
