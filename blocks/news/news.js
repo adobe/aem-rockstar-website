@@ -6,6 +6,10 @@ export default async function decorate(block) {
 
   // Parse and format the date
   const dateObj = new Date(rawDate);
+  const wrapper = block.closest('.news-wrapper');
+  if (wrapper) {
+    wrapper.dataset.newsDate = Number.isNaN(dateObj.getTime()) ? '-Infinity' : String(dateObj.getTime());
+  }
   const monthNames = ['JAN', 'FEB', 'MAR', 'APR', 'MAY', 'JUN',
     'JUL', 'AUG', 'SEP', 'OCT', 'NOV', 'DEC'];
   const month = monthNames[dateObj.getMonth()];

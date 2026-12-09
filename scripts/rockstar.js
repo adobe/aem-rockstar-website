@@ -243,7 +243,11 @@ export function prepareRockstarFanzine(main, context = main) {
 export function finishRockstarHome(main) {
   const group = main.querySelector('.gig-news .block-group-wrapper');
   if (!group) return;
-  const olderNews = [...group.querySelectorAll(':scope > .news-wrapper')].slice(3);
+  const news = [...group.querySelectorAll(':scope > .news-wrapper')]
+    .sort((a, b) => Number(b.dataset.newsDate ?? -Infinity)
+      - Number(a.dataset.newsDate ?? -Infinity));
+  group.prepend(...news);
+  const olderNews = news.slice(3);
   if (olderNews.length && !group.querySelector('.news-archive')) {
     const archive = document.createElement('details');
     archive.className = 'news-archive';

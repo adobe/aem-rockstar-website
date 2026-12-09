@@ -4,6 +4,7 @@ import {
   prepareRockstarHome, prepareRockstarFanzine, finishRockstarHome, prepareRockstarPage,
 } from '../scripts/rockstar.js';
 import decorateFanzine from '../blocks/rockstar-fanzine/rockstar-fanzine.js';
+import decorateNews from '../blocks/news/news.js';
 import { decorateBlock } from '../scripts/aem.js';
 
 function fixture(html) {
@@ -254,6 +255,47 @@ describe('Rockstar homepage preparation', () => {
     expect(block.querySelector('.fanzine-story h2')).to.equal(heading);
     expect(block.querySelector('.fanzine-story a')).to.equal(action);
     expect(block.querySelector('.fanzine-feature, .fanzine-edition')).to.equal(null);
+  });
+
+  it('sorts authored news by date before choosing the three visible stories and archive', async () => {
+    const main = fixture(`<div class="section gig-news"><div class="default-content-wrapper"><h2>News</h2></div>
+      ${[
+    ['12/31/25', 'Previous year'],
+    ['01/01/2027', 'Newest'],
+    ['04/22/2026', 'Spring'],
+    ['11/12/26', 'Autumn'],
+    ['01/01/2026', 'New year'],
+  ].map(([date, headline]) => `<div class="news-wrapper"><div class="news">
+        <div><div>Date</div><div>${date}</div></div>
+        <div><div>Headline</div><div>${headline}</div></div>
+        <div><div>Content</div><div><p>Story content.</p></div></div>
+      </div></div>`).join('')}</div>`);
+    await Promise.all([...main.querySelectorAll('.news')].map(decorateNews));
+    finishRockstarHome(main);
+    finishRockstarHome(main);
+    expect([...main.querySelectorAll('.block-group-wrapper > .news-wrapper h3')]
+      .map((heading) => heading.textContent)).to.deep.equal(['Newest', 'Autumn', 'Spring']);
+    expect([...main.querySelectorAll('.news-archive h3')]
+      .map((heading) => heading.textContent)).to.deep.equal(['New year', 'Previous year']);
+    expect(main.querySelectorAll('.news-archive')).to.have.lengthOf(1);
+  });
+
+  it('keeps equal dates in authored order and places missing or invalid dates last', async () => {
+    const main = fixture(`<div class="section gig-news"><div class="default-content-wrapper"><h2>News</h2></div>
+      ${[
+    ['', 'Missing'],
+    ['11/12/2026', 'First'],
+    ['not a date', 'Invalid'],
+    ['11/12/26', 'Second'],
+  ].map(([date, headline]) => `<div class="news-wrapper"><div class="news">
+        ${date ? `<div><div>Date</div><div>${date}</div></div>` : ''}
+        <div><div>Headline</div><div>${headline}</div></div>
+        <div><div>Content</div><div><p>Story content.</p></div></div>
+      </div></div>`).join('')}</div>`);
+    await Promise.all([...main.querySelectorAll('.news')].map(decorateNews));
+    finishRockstarHome(main);
+    expect([...main.querySelectorAll('.news-wrapper h3')]
+      .map((heading) => heading.textContent)).to.deep.equal(['First', 'Second', 'Missing', 'Invalid']);
   });
 
   it('archives older decorated news once and labels the historical submission destination', () => {
