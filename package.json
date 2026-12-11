@@ -21,7 +21,7 @@
   },
   "homepage": "https://github.com/adobe/aem-boilerplate#readme",
   "devDependencies": {
-    "@babel/core": "8.1.2",
+    "@babel/core": "8.1.4",
     "@babel/eslint-parser": "8.1.2",
     "@eslint/js": "10.0.1",
     "@esm-bundle/chai": "4.3.4-fix.0",
@@ -36,7 +36,7 @@
     "globals": "17.14.0",
     "semantic-release": "25.0.9",
     "sinon": "22.1.0",
-    "stylelint": "18.0.0",
-    "stylelint-config-standard": "41.0.0"
+    "stylelint": "18.1.0",
+    "stylelint-config-standard": "41.1.0"
   }
 }
